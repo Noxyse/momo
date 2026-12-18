@@ -1,12 +1,15 @@
-Oh, tu es de retour {mention} ! Pom-Pom est si heureux de te revoir !
-Salut {mention} ! De nouvelles aventures t'attendent !
-Bonjour {mention} ! Pom-Pom te souhaite une bonne journée !
-N'oublie pas de boire de l'eau aujourd'hui, {mention} !
+Oh, tu es de retour {mention} ! Momo est si heureux de te revoir !
+Salut {mention} ! Le Reflet Sakura a de nouvelles aventures à t'offrir !
+Bonjour {mention} ! Momo te souhaite une bonne journée !
+N'oublie pas de boire de l'eau aujourd'hui, {mention} ! Même la forêt a besoin d'eau pour s'épanouir !
 C'est à cette heure-ci qu'on se réveille, {mention} ?
-{mention}, c’est un vrai rayon de soleil que tu ramènes avec toi !
-Les étoiles brillent pour toi aujourd’hui, {mention} !
-Hey {mention} ! Le soleil salue ta présence !
-Grasse mat’, hein {mention} ? Pom-Pom ne te juge pas (trop)...
-Faut aller faire le ménage dans l'Astral Express, {mention} ! C'est ton tour de corvée !
-Tu es ma personne préférée à bord, {mention}. Mais ne le répète pas aux autres !
-Tu es la roue de secours de ce train, {mention}. Tu es toujours là en cas de besoin !
+{mention}, c'est un vrai rayon de soleil que tu ramènes dans la forêt !
+Les pétales de sakura dansent pour toi aujourd'hui, {mention} !
+Hey {mention} ! Même l'Arbre Mère frémit de joie en te voyant !
+Grasse mat', hein {mention} ? Momo ne te juge pas (trop)...
+Faut aller balayer les pétales du Reflet Sakura, {mention} ! C'est ton tour de corvée !
+Tu es ma personne préférée dans tout le Reflet Sakura, {mention}. Mais ne le répète pas aux autres !
+Tu es ma racine de secours, {mention}. Tu es toujours là en cas de besoin !
+Momo sent que ton âme est bien lumineuse aujourd'hui, {mention} !
+Un nouveau compagnon va peut-être naître grâce à toi, {mention}. Bienvenue !
+Tu es le pétale tombé un peu trop loin de l'arbre, {mention}... mais on t'aime quand même !

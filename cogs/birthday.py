@@ -1,157 +1,154 @@
-import asyncio
-import discord
-from discord.ext import commands
-import pytz
-from datetime import datetime, timedelta
+import calendar
 import json
-import os
 import logging
+import os
+from datetime import datetime, time
+from pathlib import Path
+from zoneinfo import ZoneInfo
 
-brussels_tz = pytz.timezone('Europe/Brussels')
+import discord
+from discord.ext import commands, tasks
+
+log = logging.getLogger("momo.birthday")
+
+TZ = ZoneInfo("Europe/Brussels")
+DATA_FILE = Path(__file__).resolve().parent.parent / "data" / "birthdays.json"
+DEFAULT_CHANNEL_ID = 1236356278184448030
+SEND_TIME = time(hour=7, minute=0, tzinfo=TZ)
+
+
+def normalize_date(text: str) -> str:
+    """Return 'DD/MM' (zero padded) or raise ValueError."""
+    day, month = text.strip().split("/")
+    day, month = int(day), int(month)
+    datetime(2000, month, day)
+    return f"{day:02d}/{month:02d}"
+
 
 class BirthdayBot(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
-        self.data_file = os.path.join("data", "birthdays.json")
+        self.channel_id = int(os.getenv("BIRTHDAY_CHANNEL_ID", DEFAULT_CHANNEL_ID))
         self.user_birthdays = self.load_birthdays()
-        self.test_mode = False  
-        self.check_task = self.bot.loop.create_task(self.check_birthdays())
+        self.daily_birthdays.start()
 
-    logging.basicConfig(level=logging.DEBUG)
+    async def cog_unload(self):
+        self.daily_birthdays.cancel()
+
+    # ---------- storage ----------
 
     def load_birthdays(self):
-        """Load user birthdays from a JSON file."""
-        logging.debug("Loading birthdays...")
         try:
-            with open(self.data_file, "r") as f:
-                data = json.load(f)
-                logging.debug(f"Loaded birthdays: {data}")
-                return data
-        except (FileNotFoundError, json.JSONDecodeError):
+            raw = json.loads(DATA_FILE.read_text(encoding="utf-8"))
+        except FileNotFoundError:
+            log.warning("%s not found, starting with no birthdays", DATA_FILE)
+            return {}
+        except json.JSONDecodeError:
+            log.exception("%s is not valid JSON, starting with no birthdays", DATA_FILE)
             return {}
 
-    def save_birthdays(self):
-        """Save user birthdays to a JSON file."""
-        os.makedirs(os.path.dirname(self.data_file), exist_ok=True)
-        with open(self.data_file, "w") as f:
-            json.dump(self.user_birthdays, f)
+        birthdays = {}
+        for user_id, date in raw.items():
+            try:
+                birthdays[str(user_id)] = normalize_date(date)
+            except ValueError:
+                log.warning("Ignoring invalid birthday %r for user %s", date, user_id)
+        log.info("Loaded %d birthdays", len(birthdays))
+        return birthdays
 
-    def get_channel(self, channel_id):
-        """Helper function to get the channel by ID."""
-        channel = self.bot.get_channel(channel_id)
-        if not channel:
-            print(f"Channel with ID {channel_id} not found.")
-        return channel
+    def save_birthdays(self):
+        DATA_FILE.parent.mkdir(parents=True, exist_ok=True)
+        tmp = DATA_FILE.with_suffix(".json.tmp")
+        tmp.write_text(json.dumps(self.user_birthdays, indent=2), encoding="utf-8")
+        tmp.replace(DATA_FILE)
+
+    # ---------- helpers ----------
+
+    @staticmethod
+    def todays_keys(now: datetime) -> set:
+        """Dates to greet today. Feb 29 people are greeted on Feb 28 in non-leap years."""
+        keys = {now.strftime("%d/%m")}
+        if now.day == 28 and now.month == 2 and not calendar.isleap(now.year):
+            keys.add("29/02")
+        return keys
+
+    async def send_birthdays(self, keys: set, channel=None, prefix: str = "") -> int:
+        if channel is None:
+            channel = self.bot.get_channel(self.channel_id)
+            if channel is None:
+                try:
+                    channel = await self.bot.fetch_channel(self.channel_id)
+                except discord.HTTPException:
+                    log.error("Birthday channel %s not found or not accessible", self.channel_id)
+                    return 0
+
+        sent = 0
+        for user_id, birthday in self.user_birthdays.items():
+            if birthday not in keys:
+                continue
+            try:
+                await channel.send(
+                    f"{prefix}Joyeux anniversaire, <@{user_id}> ! Momo a senti la joie de ton âme "
+                    "jusqu'au Reflet Sakura. Il espère que ta journée sera remplie de pétales de "
+                    "bonheur, et il invite tout le monde dans la forêt à te souhaiter un "
+                    "anniversaire aussi merveilleux que l'Arbre Mère en pleine floraison ! 🌸🎉"
+                )
+                sent += 1
+            except discord.HTTPException:
+                log.exception("Could not send birthday message for user %s", user_id)
+        return sent
+
+    # ---------- daily task ----------
+
+    @tasks.loop(time=SEND_TIME)
+    async def daily_birthdays(self):
+        # Never let an exception escape, or the loop would stop for good.
+        try:
+            keys = self.todays_keys(datetime.now(TZ))
+            sent = await self.send_birthdays(keys)
+            log.info("Birthday check for %s done, %d message(s) sent", sorted(keys), sent)
+        except Exception:
+            log.exception("Birthday check failed")
+
+    @daily_birthdays.before_loop
+    async def before_daily_birthdays(self):
+        await self.bot.wait_until_ready()
+
+    # ---------- commands ----------
 
     @commands.command(name="anniv")
     async def set_birthday(self, ctx, date: str):
-        """Command to store a user's birthday."""
-        user_id = str(ctx.author.id)
+        """Store the author's birthday (format JJ/MM)."""
         try:
-            # Try to parse the date provided by the user
-            birthday = datetime.strptime(date, "%d/%m").date()
-            print(f"Parsed birthday: {birthday}")
-            self.user_birthdays[user_id] = date
-            self.save_birthdays()
-
-            # Send a confirmation message
-            anniv_message = await ctx.send(f"Merci ! J'ai bien enregistré ton anniversaire pour le {date}. 🎉")
-
-            # Delete the user's !anniv command message
-            await ctx.message.delete()
-
-            # Delete the bot's confirmation message after 5 seconds
-            await asyncio.sleep(5)
-            await anniv_message.delete()
-
+            normalized = normalize_date(date)
         except ValueError:
-            # Handle incorrect date format
-            await ctx.send("Le format de la date est incorrect. Utilise JJ/MM !")
-
-    @commands.command(name="test_birthday_check")
-    async def test_birthday_check(self, ctx):
-        """Command to simulate a birthday check for testing."""
-        # Switch to test mode
-        self.test_mode = True
-        await self.test_check_birthdays()
-        await ctx.send("Test birthday check completed.")
-
-    async def check_birthdays(self):
-        """Background task to check and send birthday messages daily."""
-        await self.bot.wait_until_ready()
-        while not self.bot.is_closed():
-            if self.test_mode:
-                # Skip normal check and perform test check
-                await self.test_check_birthdays()
-                self.test_mode = False  # Reset test mode after check
-            else:
-                now = datetime.now(brussels_tz)
-
-                print(f"Current time: {now.strftime('%Y-%m-%d %H:%M:%S')}")
-
-                current_date = now.strftime("%d/%m")
-                # Specify the channel ID or fetch the channel by name
-                channel_id = 1236356278184448030  # Replace with your channel ID
-                channel = self.get_channel(channel_id)
-                
-                if not channel:
-                    return
-
-                for user_id, birthday in self.user_birthdays.items():
-                    print(f"Checking user {user_id}'s birthday: {birthday} against current date: {current_date}")
-                    if birthday == current_date:
-                        try:
-                            # Send the birthday message in the specified channel, mentioning the user
-                            await channel.send(f"Joyeux anniversaire, <@{user_id}> ! Pom-Pom espère que ta journée sera remplie de bonheur stellaire, et il invite tout le monde à bord à te souhaiter un anniversaire aussi merveilleux que les étoiles ! 🎉")  # Mention the user print(f"Message sent to channel {channel.name}.")
-                        except discord.errors.Forbidden:
-                            # Handle permission errors
-                            print(f"Cannot send message to channel {channel.name}. Check permissions.")
-            
-            # Calculate the next check time
-            next_check_time = now.replace(hour=7, minute=0, second=0, microsecond=0)
-
-            if now >= next_check_time:
-                next_check_time += timedelta(days=1)
-
-            print(f"Next check time: {next_check_time.strftime('%Y-%m-%d %H:%M:%S')}")
-            
-            # Calculate sleep time
-            sleep_time = (next_check_time - now).total_seconds()
-
-            print(f"Sleeping for {sleep_time} seconds until the next check.")
-
-            # Sleep until the next check
-            await asyncio.sleep(sleep_time)
-
-
-    async def test_check_birthdays(self):
-        """Test birthday message sending by simulating the current date."""
-        await self.bot.wait_until_ready()
-        print("Starting birthday check...")
-
-        # Simulated current date for testing
-        test_date = "18/01"  # Replace with today's date or any test date
-
-        # Specify the channel ID or fetch the channel by name
-        channel_id = 1295483149169459311  # Replace with your channel ID
-        channel = self.get_channel(channel_id)
-        
-        if not channel:
+            await ctx.send("Le format de la date est incorrect. Utilise JJ/MM !", delete_after=10)
             return
 
-        for user_id, birthday in self.user_birthdays.items():
-            if birthday == test_date:
-                try:
-                    # Send the test message in the specified channel
-                    await channel.send(f"Test: Bon anniversaire à <@{user_id}> ! 🎉")
-                    print(f"Message sent to channel {channel.name}")
-                except discord.errors.Forbidden:
-                    # Handle permission errors
-                    print(f"Cannot send message to channel {channel.name}. Check permissions.")
-        
-        print("Test completed.")
+        self.user_birthdays[str(ctx.author.id)] = normalized
+        self.save_birthdays()
+
+        await ctx.send(
+            f"Merci ! J'ai bien enregistré ton anniversaire pour le {normalized}. 🎉",
+            delete_after=5,
+        )
+        try:
+            await ctx.message.delete()
+        except discord.HTTPException:
+            pass
+
+    @commands.command(name="test_birthday_check")
+    @commands.is_owner()
+    async def test_birthday_check(self, ctx, date: str = None):
+        """Owner only. Simulate a check in this channel, optionally for a given JJ/MM."""
+        try:
+            keys = {normalize_date(date)} if date else self.todays_keys(datetime.now(TZ))
+        except ValueError:
+            await ctx.send("Format invalide, utilise JJ/MM.")
+            return
+        sent = await self.send_birthdays(keys, channel=ctx.channel, prefix="Test: ")
+        await ctx.send(f"Test terminé, {sent} message(s) envoyé(s).")
 
 
 async def setup(bot):
-    """Function to add the cog to the bot."""
     await bot.add_cog(BirthdayBot(bot))
