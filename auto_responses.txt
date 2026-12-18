@@ -1,14 +1,11 @@
-Oh, tu es de retour {mention} ! Momo est si heureux de te revoir !
 Salut {mention} ! Le Reflet Sakura a de nouvelles aventures à t'offrir !
 Bonjour {mention} ! Momo te souhaite une bonne journée !
-N'oublie pas de boire de l'eau aujourd'hui, {mention} ! Même la forêt a besoin d'eau pour s'épanouir !
-C'est à cette heure-ci qu'on se réveille, {mention} ?
+N'oublie pas de boire de l'eau aujourd'hui, {mention} ! La forêt a besoin d'eau pour s'épanouir !
+Une grâce matinée au creux d'un arbre, {mention} ?
 {mention}, c'est un vrai rayon de soleil que tu ramènes dans la forêt !
 Les pétales de sakura dansent pour toi aujourd'hui, {mention} !
 Hey {mention} ! Même l'Arbre Mère frémit de joie en te voyant !
-Grasse mat', hein {mention} ? Momo ne te juge pas (trop)...
-Faut aller balayer les pétales du Reflet Sakura, {mention} ! C'est ton tour de corvée !
-Tu es ma personne préférée dans tout le Reflet Sakura, {mention}. Mais ne le répète pas aux autres !
+Faut aller balayer les pétales du Reflet Sakura, {mention} !
 Tu es ma racine de secours, {mention}. Tu es toujours là en cas de besoin !
 Momo sent que ton âme est bien lumineuse aujourd'hui, {mention} !
 Un nouveau compagnon va peut-être naître grâce à toi, {mention}. Bienvenue !
