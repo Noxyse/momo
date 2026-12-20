@@ -17,7 +17,7 @@ log = logging.getLogger("momo.welcome")
 WELCOME_MESSAGE = (
     "🇫🇷 Bienvenue dans le Reflet Sakura, {mention} ! 🌸 Momo a senti ton arrivée dans la forêt. "
     "Prends un moment pour te présenter ici afin de débloquer l'accès au reste du serveur !\n\n"
-    "🇬🇧 Welcome to the Sakura Reflection, {mention}! 🌸 Momo sensed your arrival in the forest. "
+    "🇬🇧 Welcome to the Sakura Veil, {mention}! 🌸 Momo sensed your arrival in the forest. "
     "Take a moment to introduce yourself here in order to unlock the rest of the server!"
 )
 
