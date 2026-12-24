@@ -1,6 +1,7 @@
 import json
 import logging
 from pathlib import Path
+from typing import Optional
 
 import discord
 from discord.ext import commands
@@ -14,11 +15,11 @@ EMPTY_CONFIG = {"honeypot_role_id": None}
 class HoneypotAutoBan(commands.Cog):
     """Automatically bans users who get the honeypot role"""
 
-    def __init__(self, bot):
+    def __init__(self, bot) -> None:
         self.bot = bot
         self.config = self.load_config()
 
-    def load_config(self):
+    def load_config(self) -> dict[str, Optional[int]]:
         if not CONFIG_FILE.exists():
             return dict(EMPTY_CONFIG)
         try:
@@ -27,7 +28,7 @@ class HoneypotAutoBan(commands.Cog):
             log.exception("Could not parse %s", CONFIG_FILE)
             return dict(EMPTY_CONFIG)
 
-    def save_config(self):
+    def save_config(self) -> None:
         try:
             CONFIG_FILE.parent.mkdir(parents=True, exist_ok=True)
             CONFIG_FILE.write_text(json.dumps(self.config, indent=2), encoding="utf-8")
@@ -35,7 +36,7 @@ class HoneypotAutoBan(commands.Cog):
             log.exception("Error saving %s", CONFIG_FILE)
 
     @commands.Cog.listener()
-    async def on_member_update(self, before, after):
+    async def on_member_update(self, before, after) -> None:
         """Ban a member as soon as they receive the honeypot role."""
         honeypot_role_id = self.config.get("honeypot_role_id")
         if not honeypot_role_id:
@@ -61,7 +62,7 @@ class HoneypotAutoBan(commands.Cog):
     @commands.guild_only()
     @commands.has_permissions(administrator=True)
     @discord.app_commands.describe(role="The role that triggers an automatic ban")
-    async def set_honeypot_role(self, ctx, role: discord.Role):
+    async def set_honeypot_role(self, ctx, role: discord.Role) -> None:
         self.config["honeypot_role_id"] = role.id
         self.save_config()
 
@@ -81,7 +82,7 @@ class HoneypotAutoBan(commands.Cog):
     @commands.hybrid_command(name="remove-honeypot-role", description="Remove the honeypot role configuration")
     @commands.guild_only()
     @commands.has_permissions(administrator=True)
-    async def remove_honeypot_role(self, ctx):
+    async def remove_honeypot_role(self, ctx) -> None:
         self.config["honeypot_role_id"] = None
         self.save_config()
 
@@ -95,7 +96,7 @@ class HoneypotAutoBan(commands.Cog):
 
     @commands.hybrid_command(name="check-honeypot", description="Check current honeypot configuration")
     @commands.guild_only()
-    async def check_honeypot(self, ctx):
+    async def check_honeypot(self, ctx) -> None:
         honeypot_role_id = self.config.get("honeypot_role_id")
 
         if not honeypot_role_id:
@@ -127,5 +128,5 @@ class HoneypotAutoBan(commands.Cog):
         await ctx.send(embed=embed, ephemeral=True)
 
 
-async def setup(bot):
+async def setup(bot) -> None:
     await bot.add_cog(HoneypotAutoBan(bot))

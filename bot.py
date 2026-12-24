@@ -24,11 +24,11 @@ bot = commands.Bot(command_prefix="!", intents=intents)
 
 
 @bot.event
-async def on_ready():
+async def on_ready() -> None:
     log.info("Logged in as %s", bot.user)
 
 
-async def load_cogs():
+async def load_cogs() -> None:
     for path in sorted((BASE_DIR / "cogs").glob("*.py")):
         try:
             await bot.load_extension(f"cogs.{path.stem}")
@@ -38,12 +38,12 @@ async def load_cogs():
 
 
 @bot.event
-async def setup_hook():
+async def setup_hook() -> None:
     await load_cogs()
 
 
 @bot.event
-async def on_command_error(ctx, error):
+async def on_command_error(ctx, error) -> None:
     """Single place where command errors are reported to the user and logged."""
     if isinstance(error, commands.CommandNotFound):
         return
@@ -59,7 +59,7 @@ async def on_command_error(ctx, error):
 
 @bot.command()
 @commands.is_owner()
-async def sync(ctx):
+async def sync(ctx) -> None:
     try:
         synced = await bot.tree.sync()
         await ctx.send(f"Synced {len(synced)} commands.")
@@ -69,7 +69,7 @@ async def sync(ctx):
         log.exception("Error syncing commands")
 
 
-def main():
+def main() -> None:
     token = os.getenv("DISCORD_TOKEN")
     if not token:
         raise SystemExit("DISCORD_TOKEN is missing (set it in .env)")

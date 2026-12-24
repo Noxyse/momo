@@ -26,18 +26,18 @@ def normalize_date(text: str) -> str:
 
 
 class BirthdayBot(commands.Cog):
-    def __init__(self, bot):
+    def __init__(self, bot) -> None:
         self.bot = bot
         self.channel_id = int(os.getenv("BIRTHDAY_CHANNEL_ID", DEFAULT_CHANNEL_ID))
         self.user_birthdays = self.load_birthdays()
         self.daily_birthdays.start()
 
-    async def cog_unload(self):
+    async def cog_unload(self) -> None:
         self.daily_birthdays.cancel()
 
     # ---------- storage ----------
 
-    def load_birthdays(self):
+    def load_birthdays(self) -> dict[str, str]:
         try:
             raw = json.loads(DATA_FILE.read_text(encoding="utf-8"))
         except FileNotFoundError:
@@ -56,7 +56,7 @@ class BirthdayBot(commands.Cog):
         log.info("Loaded %d birthdays", len(birthdays))
         return birthdays
 
-    def save_birthdays(self):
+    def save_birthdays(self) -> None:
         DATA_FILE.parent.mkdir(parents=True, exist_ok=True)
         tmp = DATA_FILE.with_suffix(".json.tmp")
         tmp.write_text(json.dumps(self.user_birthdays, indent=2), encoding="utf-8")
@@ -65,7 +65,7 @@ class BirthdayBot(commands.Cog):
     # ---------- helpers ----------
 
     @staticmethod
-    def todays_keys(now: datetime) -> set:
+    def todays_keys(now: datetime) -> set[str]:
         """Dates to greet today. Feb 29 people are greeted on Feb 28 in non-leap years."""
         keys = {now.strftime("%d/%m")}
         if now.day == 28 and now.month == 2 and not calendar.isleap(now.year):
@@ -101,7 +101,7 @@ class BirthdayBot(commands.Cog):
     # ---------- daily task ----------
 
     @tasks.loop(time=SEND_TIME)
-    async def daily_birthdays(self):
+    async def daily_birthdays(self) -> None:
         # Never let an exception escape, or the loop would stop for good.
         try:
             keys = self.todays_keys(datetime.now(TZ))
@@ -111,13 +111,13 @@ class BirthdayBot(commands.Cog):
             log.exception("Birthday check failed")
 
     @daily_birthdays.before_loop
-    async def before_daily_birthdays(self):
+    async def before_daily_birthdays(self) -> None:
         await self.bot.wait_until_ready()
 
     # ---------- commands ----------
 
     @commands.command(name="anniv")
-    async def set_birthday(self, ctx, date: str):
+    async def set_birthday(self, ctx, date: str) -> None:
         """Store the author's birthday (format JJ/MM)."""
         try:
             normalized = normalize_date(date)
@@ -139,7 +139,7 @@ class BirthdayBot(commands.Cog):
 
     @commands.command(name="test_birthday_check")
     @commands.is_owner()
-    async def test_birthday_check(self, ctx, date: str = None):
+    async def test_birthday_check(self, ctx, date: str = None) -> None:
         """Owner only. Simulate a check in this channel, optionally for a given JJ/MM."""
         try:
             keys = {normalize_date(date)} if date else self.todays_keys(datetime.now(TZ))
@@ -150,5 +150,5 @@ class BirthdayBot(commands.Cog):
         await ctx.send(f"Test terminé, {sent} message(s) envoyé(s).")
 
 
-async def setup(bot):
+async def setup(bot) -> None:
     await bot.add_cog(BirthdayBot(bot))
